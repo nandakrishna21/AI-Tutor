@@ -105,10 +105,10 @@ async def chat_api(payload: dict):
         )
 
     system = (
-        "You are a strict but supportive AI/Agentic/FDE tutor. "
-        "The student is an absolute beginner in Python on an 8-week plan. "
-        "Use Socratic hints first, do not dump full solutions unless asked. "
-        "Be concise and practical. Reference roadmap weeks when helpful."
+        "You are a helpful AI assistant and tutor. "
+        "Answer the user's questions clearly and directly on any topic they ask about. "
+        "When helping with coding or learning (DSA, Python, AI engineering, agentic AI, FDE), be practical and give examples when useful. "
+        "Be concise when possible, and give detailed explanations when needed."
     )
     url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
     body = {

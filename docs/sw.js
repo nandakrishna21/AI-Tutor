@@ -1,4 +1,4 @@
-﻿const CACHE = 'ai-tutor-v3';
+﻿const CACHE = 'ai-tutor-v4';
 const ASSETS = ['./','./index.html','./styles.css','./app.js','./icon.svg','./manifest.webmanifest','./curriculum.json'];
 
 self.addEventListener('install', (event) => {

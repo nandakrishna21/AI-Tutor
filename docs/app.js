@@ -87,7 +87,7 @@ export const sendChat = createAsyncThunk('chat/send', async ({ message, model, a
 const chatSlice = createSlice({
   name: 'chat',
   initialState: {
-    messages: [{ role: 'assistant', text: "I'm your AI tutor. Tell me what you're stuck on (DSA, Python, RAG, agents, FDE). I'll guide you with questions first — no full solutions unless you ask." }],
+    messages: [{ role: 'assistant', text: "Hi! I'm your AI assistant. Ask me anything — coding, DSA, AI/agents, career, or any other topic." }],
     model: 'gemini-3.5-flash-lite',
     apiBase: localStorage.getItem('ai-tutor-api-base') || 'https://ai-tutor-s8gs.onrender.com',
     sending: false,
@@ -162,7 +162,7 @@ function Dashboard() {
       h('div', null,
         h('div', { className: 'eyebrow' }, `Today • Week ${today.week}`),
         h('h2', null, today.title),
-        h('p', { className: 'muted' }, 'Follow the plan: 1 DSA + 1 build block every day. Use Chat for hints (Socratic).'),
+        h('p', { className: 'muted' }, 'Follow the plan: 1 DSA + 1 build block every day. Use Chat for help on anything.'),
         h('div', { className: 'today-list' },
           [['DSA', today.dsa], ['Build', today.build], ['Review', today.review]].map(([label, text]) =>
             h('div', { className: 'today-item', key: label }, h('span', { className: 'label' }, label), h('p', null, text))
@@ -280,9 +280,9 @@ function ChatPage() {
     h('section', { className: 'card chat-shell' },
       h('div', { className: 'chat-head' },
         h('div', null,
-          h('div', { className: 'eyebrow' }, 'Socratic tutor'),
+          h('div', { className: 'eyebrow' }, 'AI assistant'),
           h('h2', null, 'Chat Tutor'),
-          h('p', { className: 'muted small' }, 'Ask for hints, code reviews, or concept explanations. I guide first — no full solutions unless you ask.')
+          h('p', { className: 'muted small' }, 'Ask anything — coding, DSA, AI engineering, agents, FDE, or general questions.')
         ),
         h('div', { className: 'chat-controls' },
           h('button', { className: 'btn secondary', type: 'button', onClick: () => dispatch(clearChat()) }, 'Clear chat')
