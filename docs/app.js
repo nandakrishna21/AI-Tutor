@@ -130,7 +130,7 @@ function Layout({ children }) {
     h('aside', { className: 'sidebar' },
       h('div', { className: 'brand' },
         h('div', { className: 'brand-mark' }, 'AI'),
-        h('div', null, h('div', { className: 'brand-title' }, 'AI Tutor'), h('div', { className: 'brand-sub' }, 'DSA â€¢ AI Eng â€¢ Agentic â€¢ FDE'))
+        h('div', null, h('div', { className: 'brand-title' }, 'AI Tutor'), h('div', { className: 'brand-sub' }, 'DSA | AI Eng | Agentic | FDE'))
       ),
       h('nav', { className: 'nav' },
         h('button', { className: 'nav-item' + (is('dashboard') ? ' active' : ''), onClick: nav('dashboard') }, 'Dashboard'),
