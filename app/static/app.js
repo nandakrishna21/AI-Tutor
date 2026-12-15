@@ -58,14 +58,19 @@ const dataSlice = createSlice({
 export const sendChat = createAsyncThunk('chat/send', async ({ message, model, apiBase }, { rejectWithValue }) => {
   try {
     const base = (apiBase || '').replace(/\/$/, '')
-    const res = await fetch(base + '/api/chat', {
+    const url = base + '/api/chat'
+    const res = await fetch(url, {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ message, model }),
     })
-    const data = await res.json()
+    const textBody = await res.text()
+    let data
+    try { data = JSON.parse(textBody) } catch {
+      return rejectWithValue({ error: `Server returned non-JSON (HTTP ${res.status}).`, hint: `Backend URL is wrong or not deployed. Use your Render URL (e.g. https://ai-tutor-xxxx.onrender.com). Current: ${url}` })
+    }
     if (!res.ok) return rejectWithValue(data)
     return data
-  } catch (e) { return rejectWithValue({ error: e.message, hint: 'Check server connection.' }) }
+  } catch (e) { return rejectWithValue({ error: e.message, hint: 'Check Backend URL / internet. On GitHub Pages you must set your Render backend URL.' }) }
 })
 const chatSlice = createSlice({
   name: 'chat',
