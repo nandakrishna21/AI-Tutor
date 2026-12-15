@@ -1,41 +1,38 @@
 from pathlib import Path
 from datetime import datetime
+import os
 
 import httpx
-from fastapi import FastAPI, Request
-from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi import FastAPI
+from fastapi.responses import HTMLResponse, JSONResponse, FileResponse
 from fastapi.staticfiles import StaticFiles
-from fastapi.templating import Jinja2Templates
 
 from curriculum import CURRICULUM
 
-try:
-    import markdown as md
-except Exception:
-    md = None
+def _load_dotenv(path: Path) -> None:
+    if not path.exists():
+        return
+    for line in path.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        k, v = line.split("=", 1)
+        k = k.strip()
+        v = v.strip().strip('"').strip("'")
+        if k and k not in os.environ:
+            os.environ[k] = v
+
 
 BASE_DIR = Path(__file__).resolve().parent
 WORKSPACE = BASE_DIR.parent
-ROADMAP_PATH = WORKSPACE / "ROADMAP.md"
 PROGRESS_PATH = WORKSPACE / "PROGRESS.md"
+STATIC_DIR = BASE_DIR / "static"
+_load_dotenv(BASE_DIR / ".env")
+GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "").strip()
+GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-2.0-flash").strip()
 
 app = FastAPI(title="AI Tutor")
-app.mount("/static", StaticFiles(directory=str(BASE_DIR / "static")), name="static")
-templates = Jinja2Templates(directory=str(BASE_DIR / "templates"))
-
-
-def render_markdown(path: Path) -> str:
-    if not path.exists():
-        return "<p>File not found.</p>"
-    text = path.read_text(encoding="utf-8")
-    if md is None:
-        escaped = (
-            text.replace("&", "&amp;")
-            .replace("<", "&lt;")
-            .replace(">", "&gt;")
-        )
-        return f"<pre>{escaped}</pre>"
-    return md.markdown(text, extensions=["tables", "fenced_code"])
+app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 
 
 def get_today_plan() -> dict:
@@ -50,15 +47,8 @@ def get_today_plan() -> dict:
     }
 
 
-def get_week(week_id: int) -> dict | None:
-    for w in CURRICULUM["weeks"]:
-        if w["id"] == week_id:
-            return w
-    return None
-
-
 def load_progress_summary() -> dict:
-    summary = {"exists": PROGRESS_PATH.exists(), "lines": 0, "completed": 0}
+    summary = {"exists": PROGRESS_PATH.exists(), "lines": 0, "completed": 0, "pending": 0}
     if not PROGRESS_PATH.exists():
         return summary
     text = PROGRESS_PATH.read_text(encoding="utf-8")
@@ -69,115 +59,84 @@ def load_progress_summary() -> dict:
     return summary
 
 
-@app.get("/", response_class=HTMLResponse)
-def dashboard(request: Request):
-    return templates.TemplateResponse(
-        "index.html",
-        {
-            "request": request,
-            "curriculum": CURRICULUM,
-            "today": get_today_plan(),
-            "summary": load_progress_summary(),
-            "active_page": "dashboard",
-            "selected_week": 1,
-        },
-    )
-
-
-@app.get("/week/{week_id}", response_class=HTMLResponse)
-def week_detail(request: Request, week_id: int):
-    week = get_week(week_id) or get_week(1)
-    return templates.TemplateResponse(
-        "week.html",
-        {
-            "request": request,
-            "curriculum": CURRICULUM,
-            "week": week,
-            "active_page": "dashboard",
-        },
-    )
-
-
-@app.get("/roadmap", response_class=HTMLResponse)
-def roadmap_page(request: Request):
-    return templates.TemplateResponse(
-        "roadmap.html",
-        {
-            "request": request,
-            "roadmap_html": render_markdown(ROADMAP_PATH),
-            "progress_html": render_markdown(PROGRESS_PATH),
-            "active_page": "roadmap",
-        },
-    )
-
-
-@app.get("/chat", response_class=HTMLResponse)
-def chat_page(request: Request):
-    return templates.TemplateResponse(
-        "chat.html",
-        {
-            "request": request,
-            "active_page": "chat",
-            "ollama_url": "http://localhost:11434",
-        },
-    )
-
-
 @app.get("/api/status")
 def status():
     return {
         "ok": True,
         "workspace": str(WORKSPACE),
-        "roadmap_exists": ROADMAP_PATH.exists(),
         "progress_exists": PROGRESS_PATH.exists(),
+        "chat_provider": "gemini",
+        "gemini_configured": bool(GEMINI_API_KEY),
+        "model": GEMINI_MODEL,
+    }
+
+
+@app.get("/api/bootstrap")
+def bootstrap():
+    return {
+        "curriculum": CURRICULUM,
+        "today": get_today_plan(),
+        "summary": load_progress_summary(),
+        "chat": {"provider": "gemini", "configured": bool(GEMINI_API_KEY), "model": GEMINI_MODEL},
     }
 
 
 @app.post("/api/chat")
 async def chat_api(payload: dict):
     message = (payload.get("message") or "").strip()
-    model = (payload.get("model") or "llama3.2").strip()
+    model = (payload.get("model") or GEMINI_MODEL).strip() or GEMINI_MODEL
     if not message:
         return JSONResponse({"error": "Message is required."}, status_code=400)
+    if not GEMINI_API_KEY:
+        return JSONResponse(
+            {
+                "error": "Gemini API key not configured.",
+                "hint": "Set GEMINI_API_KEY in your environment (or app/.env) and restart the server.",
+            },
+            status_code=503,
+        )
 
     system = (
         "You are a strict but supportive AI/Agentic/FDE tutor. "
         "The student is an absolute beginner in Python on an 8-week plan. "
         "Use Socratic hints first, do not dump full solutions unless asked. "
-        "Be concise and practical."
+        "Be concise and practical. Reference roadmap weeks when helpful."
     )
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+    body = {
+        "system_instruction": {"parts": [{"text": system}]},
+        "contents": [{"role": "user", "parts": [{"text": message}]}],
+        "generationConfig": {"temperature": 0.4, "maxOutputTokens": 800},
+    }
     try:
         async with httpx.AsyncClient(timeout=60.0) as client:
-            resp = await client.post(
-                "http://localhost:11434/api/chat",
-                json={
-                    "model": model,
-                    "messages": [
-                        {"role": "system", "content": system},
-                        {"role": "user", "content": message},
-                    ],
-                    "stream": False,
-                },
-            )
+            resp = await client.post(url, params={"key": GEMINI_API_KEY}, json=body)
             if resp.status_code != 200:
-                return JSONResponse(
-                    {
-                        "error": "Ollama responded with an error.",
-                        "detail": resp.text[:500],
-                        "hint": "Make sure Ollama is running and the model is pulled.",
-                    },
-                    status_code=502,
-                )
+                detail = resp.text[:600]
+                hint = "Check GEMINI_API_KEY, model name, and API access/billing status."
+                if resp.status_code == 429:
+                    hint = "Rate limit/quota hit. Wait a bit or check your Gemini quota."
+                return JSONResponse({"error": "Gemini API error.", "detail": detail, "hint": hint}, status_code=502)
             data = resp.json()
-            answer = (data.get("message") or {}).get("content", "").strip()
-            return {"reply": answer or "(empty response)", "model": model}
-    except httpx.ConnectError:
-        return JSONResponse(
-            {
-                "error": "Cannot connect to Ollama at http://localhost:11434.",
-                "hint": "Install/start Ollama, then pull a model (e.g. `ollama pull llama3.2`). Dashboard still works without chat.",
-            },
-            status_code=503,
-        )
+            candidates = data.get("candidates") or []
+            parts = (((candidates[0] or {}).get("content") or {}).get("parts") or []) if candidates else []
+            answer = "\n".join([p.get("text", "") for p in parts if isinstance(p, dict)]).strip()
+            return {"reply": answer or "(empty response)", "model": model, "provider": "gemini"}
+    except httpx.RequestError as e:
+        return JSONResponse({"error": f"Network error: {e}", "hint": "Check internet connection."}, status_code=502)
     except Exception as e:
         return JSONResponse({"error": str(e)}, status_code=500)
+
+
+@app.get("/sw.js")
+def service_worker():
+    return FileResponse(STATIC_DIR / "sw.js", media_type="application/javascript")
+
+
+@app.get("/{full_path:path}")
+def spa_fallback(full_path: str):
+    # Never shadow API/static
+    if full_path.startswith("api") or full_path.startswith("static"):
+        return JSONResponse({"error": "Not found"}, status_code=404)
+    index = STATIC_DIR / "index.html"
+    return FileResponse(index)
