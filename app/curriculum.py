@@ -1,11 +1,12 @@
 CURRICULUM = {
-    "title": "8-Week AI / Agentic AI / FDE + English Communication Roadmap",
+    "title": "8-Week AI Engineering + Agentic AI + FDE + Full Stack Roadmap",
     "profile": "Absolute beginner | Python | 60 hrs/week | Build-first | Daily English practice",
     "tracks": [
         "DSA",
         "AI Engineering",
         "Agentic AI",
         "FDE",
+        "Full Stack Engineering",
         "English & Interview Communication"
     ],
     "weeks": [
@@ -81,6 +82,10 @@ CURRICULUM = {
                 {
                     "label": "Git Basics (official)",
                     "url": "https://git-scm.com/docs/gittutorial"
+                },
+                {
+                    "label": "MDN HTML Basics",
+                    "url": "https://developer.mozilla.org/en-US/docs/Learn_web_development/Getting_started/Your_first_website/Creating_the_content"
                 }
             ],
             "gate": [
@@ -153,6 +158,12 @@ CURRICULUM = {
                     "review": "Weekly review: what to improve",
                     "est_hours": 6
                 }
+            ],
+            "full_stack": [
+                "Web/dev basics: how frontend, backend, API, DB fit together.",
+                "Install VS Code + Git + Node basics (optional) and run local Python app.",
+                "Learn HTML/CSS basics (page structure, forms, buttons).",
+                "Build a simple HTML page for your CLI project notes (static)."
             ]
         },
         {
@@ -230,6 +241,14 @@ CURRICULUM = {
                 {
                     "label": "NeetCode - Stack",
                     "url": "https://neetcode.io/roadmap"
+                },
+                {
+                    "label": "MDN JavaScript Guide",
+                    "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide"
+                },
+                {
+                    "label": "MDN Fetch API",
+                    "url": "https://developer.mozilla.org/en-US/docs/Web/API/Fetch_API/Using_Fetch"
                 }
             ],
             "gate": [
@@ -301,6 +320,12 @@ CURRICULUM = {
                     "review": "Weekly review",
                     "est_hours": 6
                 }
+            ],
+            "full_stack": [
+                "JavaScript basics: variables, functions, arrays, objects, fetch().",
+                "Understand REST APIs + JSON request/response.",
+                "Create a simple web page that calls a local FastAPI endpoint.",
+                "Use browser devtools (Network/Console) for debugging."
             ]
         },
         {
@@ -374,6 +399,10 @@ CURRICULUM = {
                 {
                     "label": "NeetCode - Trees",
                     "url": "https://neetcode.io/roadmap"
+                },
+                {
+                    "label": "React Learn",
+                    "url": "https://react.dev/learn"
                 }
             ],
             "gate": [
@@ -444,6 +473,12 @@ CURRICULUM = {
                     "review": "Weekly review",
                     "est_hours": 6
                 }
+            ],
+            "full_stack": [
+                "React basics: components, props, state, useEffect.",
+                "Build a simple React/Vite UI for Mini RAG (question input + answer).",
+                "Connect frontend to backend API (CORS basics).",
+                "Show sources/citations in UI."
             ]
         },
         {
@@ -515,6 +550,10 @@ CURRICULUM = {
                 {
                     "label": "NeetCode - Graphs",
                     "url": "https://neetcode.io/roadmap"
+                },
+                {
+                    "label": "Render Deploy FastAPI",
+                    "url": "https://render.com/docs/deploy-fastapi"
                 }
             ],
             "gate": [
@@ -587,6 +626,12 @@ CURRICULUM = {
                     "review": "Weekly review",
                     "est_hours": 6
                 }
+            ],
+            "full_stack": [
+                "FastAPI full stack: routes, validation, static files, env config.",
+                "Add frontend dashboard for RAG service (upload/ingest/ask).",
+                "Persist data with SQLite (basic) and handle errors.",
+                "Deploy basics: Render/Vercel concepts, health checks."
             ]
         },
         {
@@ -659,6 +704,10 @@ CURRICULUM = {
                 {
                     "label": "NeetCode - 1D DP",
                     "url": "https://neetcode.io/roadmap"
+                },
+                {
+                    "label": "Redux Toolkit Quick Start",
+                    "url": "https://redux-toolkit.js.org/tutorials/quick-start"
                 }
             ],
             "gate": [
@@ -730,6 +779,12 @@ CURRICULUM = {
                     "review": "Weekly review",
                     "est_hours": 6
                 }
+            ],
+            "full_stack": [
+                "Build agent UI: chat panel, tool trace, loading/error states.",
+                "State management basics (Redux/Context) and API integration.",
+                "Store chat history in local storage/DB.",
+                "Add safe UX: confirmations and clear error messages."
             ]
         },
         {
@@ -802,6 +857,10 @@ CURRICULUM = {
                 {
                     "label": "NeetCode - 2D DP",
                     "url": "https://neetcode.io/roadmap"
+                },
+                {
+                    "label": "Docker Get Started",
+                    "url": "https://docs.docker.com/get-started/"
                 }
             ],
             "gate": [
@@ -873,6 +932,12 @@ CURRICULUM = {
                     "review": "Weekly review",
                     "est_hours": 6
                 }
+            ],
+            "full_stack": [
+                "Full-stack agent app: auth basics (sessions/tokens concept), roles.",
+                "Persist memory/tasks in DB; CRUD APIs.",
+                "Add Dockerfile and local dev setup.",
+                "Logging/monitoring basics in UI + backend."
             ]
         },
         {
@@ -939,6 +1004,10 @@ CURRICULUM = {
                 {
                     "label": "Google SRE Workbook",
                     "url": "https://sre.google/workbook/table-of-contents/"
+                },
+                {
+                    "label": "Web.dev Performance/UX Basics",
+                    "url": "https://web.dev/learn/performance"
                 }
             ],
             "gate": [
@@ -1010,6 +1079,12 @@ CURRICULUM = {
                     "review": "Weekly review",
                     "est_hours": 6
                 }
+            ],
+            "full_stack": [
+                "End-to-end FDE full-stack prototype: form/upload + workflow + results.",
+                "Integrate real-world messy input and show status/progress.",
+                "Deployment/runbook: env vars, secrets, build/start commands.",
+                "Polish UX for demo (clear flows, empty/loading states)."
             ]
         },
         {
@@ -1076,6 +1151,10 @@ CURRICULUM = {
                 {
                     "label": "Google SRE Workbook",
                     "url": "https://sre.google/workbook/table-of-contents/"
+                },
+                {
+                    "label": "GitHub Actions Quickstart",
+                    "url": "https://docs.github.com/en/actions/writing-workflows/quickstart"
                 }
             ],
             "gate": [
@@ -1148,6 +1227,12 @@ CURRICULUM = {
                     "review": "Weekly review + next plan",
                     "est_hours": 6
                 }
+            ],
+            "full_stack": [
+                "Capstone full-stack polish: responsive UI, tests, README, demo script.",
+                "Add CI/checks (lint/test) and production config.",
+                "Deploy frontend+backend and verify end-to-end.",
+                "Prepare portfolio walkthrough: architecture + trade-offs."
             ]
         }
     ],
@@ -1225,6 +1310,48 @@ CURRICULUM = {
         {
             "label": "USA Learns (free English course)",
             "url": "https://www.usalearns.org/"
+        }
+    ],
+    "full_stack_resources": [
+        {
+            "label": "MDN Web Docs (HTML/CSS/JS)",
+            "url": "https://developer.mozilla.org/en-US/"
+        },
+        {
+            "label": "web.dev Learn",
+            "url": "https://web.dev/learn"
+        },
+        {
+            "label": "JavaScript.info",
+            "url": "https://javascript.info/"
+        },
+        {
+            "label": "React Docs",
+            "url": "https://react.dev/learn"
+        },
+        {
+            "label": "Vite Guide",
+            "url": "https://vite.dev/guide/"
+        },
+        {
+            "label": "FastAPI Tutorial",
+            "url": "https://fastapi.tiangolo.com/tutorial/"
+        },
+        {
+            "label": "SQLite Tutorial",
+            "url": "https://www.sqlitetutorial.net/"
+        },
+        {
+            "label": "Render Docs (Deploy)",
+            "url": "https://render.com/docs"
+        },
+        {
+            "label": "Docker Get Started",
+            "url": "https://docs.docker.com/get-started/"
+        },
+        {
+            "label": "GitHub Skills",
+            "url": "https://skills.github.com/"
         }
     ]
 }

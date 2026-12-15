@@ -138,7 +138,7 @@ function Layout({ children }) {
     h('aside', { className: 'sidebar' },
       h('div', { className: 'brand' },
         h('div', { className: 'brand-mark' }, 'AI'),
-        h('div', null, h('div', { className: 'brand-title' }, 'AI Tutor'), h('div', { className: 'brand-sub' }, 'DSA | AI Eng | Agentic | FDE'))
+        h('div', null, h('div', { className: 'brand-title' }, 'AI Tutor'), h('div', { className: 'brand-sub' }, 'DSA | AI Eng | Agentic AI | FDE | Full Stack'))
       ),
       h('nav', { className: 'nav' },
         h('button', { className: 'nav-item' + (is('dashboard') ? ' active' : ''), onClick: nav('dashboard') }, 'Dashboard'),
@@ -192,6 +192,7 @@ function Dashboard() {
             h('div', { className: 'today-item', key: label }, h('span', { className: 'label' }, label), h('p', null, text || '-'))
           )
         ),
+        (week.full_stack && week.full_stack[(day?.day||1)-1]) ? h('div', { className:'callout', style:{marginTop:'10px'} }, h('strong', null, 'Full Stack today: '), week.full_stack[(day?.day||1)-1]) : null,
         h('div', { style:{display:'flex', gap:'8px', marginTop:'14px', flexWrap:'wrap'} },
           h('button', { className:'btn primary', onClick:()=>{ dispatch(setWeek(week.id)); dispatch(setCurrent({week:week.id, day:day?.day||1})); } }, 'Open Today Plan'),
           h('button', { className:'btn secondary', onClick:()=>dispatch(navigate({page:'chat'})) }, 'Ask AI Tutor')
@@ -199,7 +200,7 @@ function Dashboard() {
       ),
       h('div', { className: 'hero-side' },
         h('div', { className: 'stat-grid' },
-          [[String(totalDays), 'Day Plans'], [String(doneDays), 'Days Done'], [String(curriculum.weeks.length), 'Weeks'], [String(curriculum.global_resources.length + (curriculum.english_resources||[]).length), 'Resources']].map(([n, l]) =>
+          [[String(curriculum.weeks.length), 'Weeks'], [String((curriculum.tracks||[]).length), 'Tracks'], [String(totalDays), 'Day Plans'], [String(doneDays), 'Days Done']].map(([n, l]) =>
             h('div', { className: 'stat', key: l }, h('div', { className: 'stat-num' }, n), h('div', { className: 'stat-label' }, l))
           )
         ),
@@ -210,8 +211,14 @@ function Dashboard() {
         )
       )
     ),
+    h('section', { className:'card' },
+      h('div', { className:'section-head' }, h('h3', null, 'Tracks Covered (Clear Roadmap)'), h('p', { className:'muted' }, 'This program includes all core tracks with day-by-day tasks and free resources.')),
+      h('div', { style:{display:'flex', gap:'8px', flexWrap:'wrap'} },
+        (curriculum.tracks||[]).map((t,i)=>h('span', { key:i, className:'pill' }, t))
+      )
+    ),
     h('section', null,
-      h('div', { className: 'section-head' }, h('h3', null, '8-Week Roadmap (Day-by-Day)'), h('p', { className: 'muted' }, 'Each week has daily DSA, build, and English/communication tasks.')),
+      h('div', { className: 'section-head' }, h('h3', null, '8-Week Roadmap (Day-by-Day)'), h('p', { className: 'muted' }, 'Each week has daily DSA, Build, Full Stack, English/Interview tasks and resources.')),
       h('div', { className: 'week-grid' },
         curriculum.weeks.map((w) => h('button', { key: w.id, className: 'week-card', onClick: () => dispatch(setWeek(w.id)) },
           h('div', { className: 'week-card-top' }, h('span', { className: 'pill' }, `Week ${w.id}`), h('span', { className: 'muted small' }, `${(w.days||[]).length} days`)),
@@ -266,7 +273,8 @@ function WeekView() {
           [['DSA', day.dsa], ['Build', day.build], ['English', day.english], ['Review', day.review]].map(([label,text]) =>
             h('div', { className:'today-item', key:label }, h('span', { className:'label' }, label), h('p', null, text))
           )
-        )
+        ),
+        (week.full_stack && week.full_stack[day.day-1]) ? h('div', { className:'callout', style:{marginTop:'10px'} }, h('strong', null, 'Full Stack (today): '), week.full_stack[day.day-1]) : null
       )
     ),
     h('div', { className: 'two-col' },
@@ -285,7 +293,8 @@ function WeekView() {
         h('h3', null, 'Track focus'),
         h('h4', { className: 'sub' }, 'AI Engineering'), list(week.ai_engineering),
         h('h4', { className: 'sub' }, 'Agentic AI'), list(week.agentic_ai),
-        h('h4', { className: 'sub' }, 'FDE'), list(week.fde),
+        h('h4', { className: 'sub' }, 'FDE (Forward Deployed Engineering)'), list(week.fde),
+        h('h4', { className: 'sub' }, 'Full Stack Engineering'), list(week.full_stack || []),
         h('h4', { className: 'sub' }, 'English & Communication'), list(week.english_communication || [])
       ),
       h('section', { className: 'card' },
@@ -310,6 +319,11 @@ function ResourcesPage() {
     h('section', { className: 'card' },
       h('h3', null, 'Core stack'),
       h('div', { className: 'resource-grid' }, curriculum.global_resources.map((r, i) => h('a', { key: i, className: 'resource', href: r.url, target: '_blank', rel: 'noreferrer noopener' }, r.label)))
+    ),
+    h('section', { className: 'card' },
+      h('h3', null, 'Full Stack Engineering'),
+      h('p', { className:'muted small', style:{marginBottom:'10px'} }, 'Frontend + backend + DB + deployment skills to build complete AI products.'),
+      h('div', { className: 'resource-grid' }, (curriculum.full_stack_resources||[]).map((r, i) => h('a', { key: i, className: 'resource', href: r.url, target: '_blank', rel: 'noreferrer noopener' }, r.label)))
     ),
     h('section', { className: 'card' },
       h('h3', null, 'English Communication & Interview'),
