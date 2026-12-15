@@ -76,7 +76,7 @@ const chatSlice = createSlice({
   name: 'chat',
   initialState: {
     messages: [{ role: 'assistant', text: "I'm your AI tutor. Tell me what you're stuck on (DSA, Python, RAG, agents, FDE). I'll guide you with questions first — no full solutions unless you ask." }],
-    model: localStorage.getItem('ai-tutor-model') || 'gemini-2.0-flash',
+    model: localStorage.getItem('ai-tutor-model') || 'gemini-3.5-flash-lite',
     apiBase: localStorage.getItem('ai-tutor-api-base') || '',
     sending: false,
   },
@@ -274,7 +274,7 @@ function ChatPage() {
         ),
         h('div', { className: 'chat-controls' },
           h('label', { className: 'field' }, h('span', null, 'Model'),
-            h('input', { value: model, onChange: (e) => dispatch(setModel(e.target.value)), placeholder: 'gemini-2.0-flash' })
+            h('input', { value: model, onChange: (e) => dispatch(setModel(e.target.value)), placeholder: 'gemini-3.5-flash-lite' })
           ),
           h('label', { className: 'field' }, h('span', null, 'Backend URL (Render)'),
             h('input', { value: apiBase, onChange: (e) => dispatch(setApiBase(e.target.value)), placeholder: 'https://your-app.onrender.com' })

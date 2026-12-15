@@ -30,7 +30,7 @@ PROGRESS_PATH = WORKSPACE / "PROGRESS.md"
 STATIC_DIR = BASE_DIR / "static"
 _load_dotenv(BASE_DIR / ".env")
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "").strip()
-GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-2.0-flash").strip()
+GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite").strip()
 
 app = FastAPI(title="AI Tutor")
 app.add_middleware(
