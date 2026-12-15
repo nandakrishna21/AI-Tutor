@@ -55,24 +55,8 @@ const dataSlice = createSlice({
 })
 
 // --- Chat slice (Redux) ---
-export const sendChat = createAsyncThunk('chat/send', async ({ message, model, apiKey }, { rejectWithValue }) => {
-  const system = "You are a strict but supportive AI/Agentic/FDE tutor. The student is an absolute beginner in Python on an 8-week plan (DSA, AI Engineering, Agentic AI, FDE). Use Socratic hints first, do not dump full solutions unless asked. Be concise and practical. Reference roadmap weeks when helpful.";
+export const sendChat = createAsyncThunk('chat/send', async ({ message, model }, { rejectWithValue }) => {
   try {
-    if (apiKey && apiKey.trim()) {
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey.trim())}`;
-      const body = {
-        system_instruction: { parts: [{ text: system }] },
-        contents: [{ role: 'user', parts: [{ text: message }] }],
-        generationConfig: { temperature: 0.4, maxOutputTokens: 800 }
-      };
-      const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-      const data = await res.json();
-      if (!res.ok) return rejectWithValue({ error: data?.error?.message || 'Gemini API error', hint: 'Check your API key/model/quota.' });
-      const parts = data?.candidates?.[0]?.content?.parts || [];
-      const answer = parts.map(p => p.text || '').join('\n').trim();
-      return { reply: answer || '(empty response)', model };
-    }
-    // fallback to backend proxy (uses server GEMINI_API_KEY)
     const res = await fetch('/api/chat', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ message, model }),
@@ -80,20 +64,18 @@ export const sendChat = createAsyncThunk('chat/send', async ({ message, model, a
     const data = await res.json()
     if (!res.ok) return rejectWithValue(data)
     return data
-  } catch (e) { return rejectWithValue({ error: e.message, hint: 'Check internet connection / API key.' }) }
+  } catch (e) { return rejectWithValue({ error: e.message, hint: 'Check server connection.' }) }
 })
 const chatSlice = createSlice({
   name: 'chat',
   initialState: {
     messages: [{ role: 'assistant', text: "I'm your AI tutor. Tell me what you're stuck on (DSA, Python, RAG, agents, FDE). I'll guide you with questions first — no full solutions unless you ask." }],
     model: localStorage.getItem('ai-tutor-model') || 'gemini-2.0-flash',
-    apiKey: localStorage.getItem('ai-tutor-gemini-key') || '',
     sending: false,
   },
   reducers: {
     addUserMessage(s, a) { s.messages.push({ role: 'user', text: a.payload }) },
     setModel(s, a) { s.model = a.payload; localStorage.setItem('ai-tutor-model', a.payload) },
-    setApiKey(s, a) { s.apiKey = a.payload; localStorage.setItem('ai-tutor-gemini-key', a.payload) },
     clearChat(s) { s.messages = [s.messages[0]] },
   },
   extraReducers: (b) => {
@@ -102,7 +84,7 @@ const chatSlice = createSlice({
     b.addCase(sendChat.rejected, (s, a) => { s.sending = false; const e = a.payload || {}; s.messages.push({ role: 'assistant', text: `Error: ${e.error || 'Request failed'}${e.hint ? '\n' + e.hint : ''}` }) })
   },
 })
-const { addUserMessage, setModel, setApiKey, clearChat } = chatSlice.actions
+const { addUserMessage, setModel, clearChat } = chatSlice.actions
 
 const store = configureStore({ reducer: { theme: themeSlice.reducer, app: appSlice.reducer, data: dataSlice.reducer, chat: chatSlice.reducer } })
 
@@ -233,7 +215,7 @@ function WeekView() {
     h('section', { className: 'card' },
       h('h3', null, `Free resources (Week ${week.id})`),
       h('div', { className: 'resource-grid' }, week.resources.map((r, i) =>
-        h('a', { key: i, className: 'resource', href: r.url, target: '_blank', rel: 'noreferrer noopener' }, r.label, h('span', null, '↗'))
+        h('a', { key: i, className: 'resource', href: r.url, target: '_blank', rel: 'noreferrer noopener' }, r.label)
       ))
     )
   )
@@ -246,14 +228,14 @@ function ResourcesPage() {
     h('section', { className: 'card' }, h('div', { className: 'eyebrow' }, 'Open-access only'), h('h2', null, 'Resources'), h('p', { className: 'muted' }, 'Free docs, courses, papers, and tools used across the 8-week plan.')),
     h('section', { className: 'card' },
       h('h3', null, 'Core stack'),
-      h('div', { className: 'resource-grid' }, curriculum.global_resources.map((r, i) => h('a', { key: i, className: 'resource', href: r.url, target: '_blank', rel: 'noreferrer noopener' }, r.label, h('span', null, '↗'))))
+      h('div', { className: 'resource-grid' }, curriculum.global_resources.map((r, i) => h('a', { key: i, className: 'resource', href: r.url, target: '_blank', rel: 'noreferrer noopener' }, r.label)))
     ),
     h('section', { className: 'card' },
       h('h3', null, 'By week'),
       h('div', { className: 'stack' }, curriculum.weeks.map((w) =>
         h('div', { key: w.id, className: 'week-resource-block' },
           h('div', { className: 'week-resource-head' }, h('span', { className: 'pill' }, `Week ${w.id}`), h('strong', null, w.title)),
-          h('div', { className: 'resource-grid' }, w.resources.map((r, i) => h('a', { key: i, className: 'resource', href: r.url, target: '_blank', rel: 'noreferrer noopener' }, r.label, h('span', null, '↗'))))
+          h('div', { className: 'resource-grid' }, w.resources.map((r, i) => h('a', { key: i, className: 'resource', href: r.url, target: '_blank', rel: 'noreferrer noopener' }, r.label)))
         )
       ))
     )
@@ -262,10 +244,8 @@ function ResourcesPage() {
 
 function ChatPage() {
   const dispatch = useDispatch()
-  const { messages, sending, model, apiKey } = useSelector((s) => s.chat)
-  const chatConfig = useSelector((s) => s.data.chatConfig)
+  const { messages, sending, model } = useSelector((s) => s.chat)
   const [text, setText] = useState('')
-  const [showKey, setShowKey] = useState(false)
   const endRef = useRef(null)
   useEffect(() => { endRef.current?.scrollIntoView({ behavior: 'smooth' }) }, [messages, sending])
   const onSend = (e) => {
@@ -274,30 +254,21 @@ function ChatPage() {
     if (!msg || sending) return
     dispatch(addUserMessage(msg))
     setText('')
-    dispatch(sendChat({ message: msg, model, apiKey }))
+    dispatch(sendChat({ message: msg, model }))
   }
-  const configured = chatConfig?.configured || !!(apiKey && apiKey.trim())
   return h('div', { className: 'stack' },
     h('section', { className: 'card chat-shell' },
       h('div', { className: 'chat-head' },
         h('div', null,
           h('div', { className: 'eyebrow' }, 'Socratic tutor • Gemini'),
           h('h2', null, 'Chat Tutor'),
-          h('p', { className: 'muted small' }, configured ? 'Gemini ready. Ask for hints, reviews, or explanations.' : 'Paste your Gemini API key below (saved only in this browser).')
+          h('p', { className: 'muted small' }, 'Ask for hints, code reviews, or concept explanations. I guide first — no full solutions unless you ask.')
         ),
         h('div', { className: 'chat-controls' },
           h('label', { className: 'field' }, h('span', null, 'Model'),
             h('input', { value: model, onChange: (e) => dispatch(setModel(e.target.value)), placeholder: 'gemini-2.0-flash' })
           ),
           h('button', { className: 'btn secondary', type: 'button', onClick: () => dispatch(clearChat()) }, 'Clear')
-        )
-      ),
-      h('div', { style: { padding: '0 20px 12px', borderBottom: '1px solid var(--line)', background: 'var(--surface)' } },
-        h('label', { className: 'field', style: { maxWidth: '520px' } }, h('span', null, 'Gemini API key (stored locally on this device)'),
-          h('div', { style: { display: 'flex', gap: '8px' } },
-            h('input', { type: showKey ? 'text' : 'password', value: apiKey, onChange: (e) => dispatch(setApiKey(e.target.value)), placeholder: 'Paste API key...', style: { flex: 1 } }),
-            h('button', { className: 'btn secondary', type: 'button', onClick: () => setShowKey(v => !v) }, showKey ? 'Hide' : 'Show')
-          )
         )
       ),
       h('div', { className: 'messages', role: 'log', 'aria-live': 'polite' },
@@ -309,7 +280,7 @@ function ChatPage() {
         h('textarea', { value: text, onChange: (e) => setText(e.target.value), placeholder: "e.g. I'm stuck on Two Sum. My idea is...", rows: 3 }),
         h('button', { className: 'btn primary', type: 'submit', disabled: sending || !text.trim() }, sending ? 'Sending...' : 'Send')
       ),
-      h('div', { className: 'status-line' + (!configured ? ' err' : '') }, configured ? 'Tip: ask "review my code" or "give me a hint" — I will not dump full solutions unless you ask.' : 'Add a Gemini API key to enable chat. Dashboard/roadmap works without it. Do not share your key publicly.')
+      h('div', { className: 'status-line' }, 'Tip: ask "review my code" or "give me a hint" — I will not dump full solutions unless you ask.')
     )
   )
 }

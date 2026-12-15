@@ -12,12 +12,12 @@ from curriculum import CURRICULUM
 def _load_dotenv(path: Path) -> None:
     if not path.exists():
         return
-    for line in path.read_text(encoding="utf-8").splitlines():
+    for line in path.read_text(encoding="utf-8-sig").splitlines():
         line = line.strip()
         if not line or line.startswith("#") or "=" not in line:
             continue
         k, v = line.split("=", 1)
-        k = k.strip()
+        k = k.strip().lstrip("\ufeff")
         v = v.strip().strip('"').strip("'")
         if k and k not in os.environ:
             os.environ[k] = v
