@@ -110,7 +110,7 @@ const chatSlice = createSlice({
     b.addCase(sendChat.rejected, (s, a) => { s.sending = false; const e = a.payload || {}; s.messages.push({ role: 'assistant', text: `Error: ${e.error || 'Request failed'}${e.hint ? '\n' + e.hint : ''}` }) })
   },
 })
-const { addUserMessage, setModel, setApiBase, clearChat } = chatSlice.actions
+const { addUserMessage, setModel, clearChat } = chatSlice.actions
 
 const store = configureStore({ reducer: { theme: themeSlice.reducer, settings: settingsSlice.reducer, app: appSlice.reducer, data: dataSlice.reducer, chat: chatSlice.reducer } })
 
