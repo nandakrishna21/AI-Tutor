@@ -73,7 +73,7 @@ export const sendChat = createAsyncThunk('chat/send', async ({ message, model, a
     const url = base + '/api/chat'
     const res = await fetch(url, {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ message, model }),
+      body: JSON.stringify({ message, model: model || 'gemini-3.5-flash-lite' }),
     })
     const textBody = await res.text()
     let data
@@ -88,13 +88,13 @@ const chatSlice = createSlice({
   name: 'chat',
   initialState: {
     messages: [{ role: 'assistant', text: "I'm your AI tutor. Tell me what you're stuck on (DSA, Python, RAG, agents, FDE). I'll guide you with questions first — no full solutions unless you ask." }],
-    model: localStorage.getItem('ai-tutor-model') || 'gemini-3.5-flash-lite',
+    model: 'gemini-3.5-flash-lite',
     apiBase: localStorage.getItem('ai-tutor-api-base') || 'https://ai-tutor-s8gs.onrender.com',
     sending: false,
   },
   reducers: {
     addUserMessage(s, a) { s.messages.push({ role: 'user', text: a.payload }) },
-    setModel(s, a) { s.model = a.payload; localStorage.setItem('ai-tutor-model', a.payload) },
+    setModel(s, a) { s.model = a.payload || 'gemini-3.5-flash-lite' },
     setApiBase(s, a) { s.apiBase = a.payload; localStorage.setItem('ai-tutor-api-base', a.payload) },
     clearChat(s) { s.messages = [s.messages[0]] },
   },
