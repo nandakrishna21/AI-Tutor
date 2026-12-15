@@ -78,11 +78,11 @@ export const sendChat = createAsyncThunk('chat/send', async ({ message, model, a
     const textBody = await res.text()
     let data
     try { data = JSON.parse(textBody) } catch {
-      return rejectWithValue({ error: `Server returned non-JSON (HTTP ${res.status}).`, hint: `Backend URL is wrong or not deployed. Use your Render URL (e.g. https://ai-tutor-xxxx.onrender.com). Current: ${url}` })
+      return rejectWithValue({ error: `Server returned non-JSON (HTTP ${res.status}).`, hint: 'Chat server unavailable or waking up. Try again in a moment.' })
     }
     if (!res.ok) return rejectWithValue(data)
     return data
-  } catch (e) { return rejectWithValue({ error: e.message, hint: 'Check Backend URL / internet. On GitHub Pages you must set your Render backend URL.' }) }
+  } catch (e) { return rejectWithValue({ error: e.message, hint: 'Chat server unavailable. Try again in a moment.' }) }
 })
 const chatSlice = createSlice({
   name: 'chat',
@@ -280,18 +280,12 @@ function ChatPage() {
     h('section', { className: 'card chat-shell' },
       h('div', { className: 'chat-head' },
         h('div', null,
-          h('div', { className: 'eyebrow' }, 'Socratic tutor • Gemini'),
+          h('div', { className: 'eyebrow' }, 'Socratic tutor'),
           h('h2', null, 'Chat Tutor'),
           h('p', { className: 'muted small' }, 'Ask for hints, code reviews, or concept explanations. I guide first — no full solutions unless you ask.')
         ),
         h('div', { className: 'chat-controls' },
-          h('label', { className: 'field' }, h('span', null, 'Model'),
-            h('input', { value: model, onChange: (e) => dispatch(setModel(e.target.value)), placeholder: 'gemini-3.5-flash-lite' })
-          ),
-          h('label', { className: 'field' }, h('span', null, 'Backend URL (Render)'),
-            h('input', { value: apiBase, onChange: (e) => dispatch(setApiBase(e.target.value)), placeholder: 'https://your-app.onrender.com' })
-          ),
-          h('button', { className: 'btn secondary', type: 'button', onClick: () => dispatch(clearChat()) }, 'Clear')
+          h('button', { className: 'btn secondary', type: 'button', onClick: () => dispatch(clearChat()) }, 'Clear chat')
         )
       ),
       h('div', { className: 'messages', role: 'log', 'aria-live': 'polite' },
