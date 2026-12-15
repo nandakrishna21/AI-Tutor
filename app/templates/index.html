@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>AI Tutor - Dashboard</title>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <h1>AI Tutor</h1>
+      <p class="muted">8-week DSA + AI Engineering + Agentic AI + FDE (Python, build-first)</p>
+    </div>
+    <nav>
+      <a class="navlink {{ 'active' if active_page == 'dashboard' else '' }}" href="/">Dashboard</a>
+      <a class="navlink {{ 'active' if active_page == 'roadmap' else '' }}" href="/roadmap">Roadmap/Progress</a>
+      <a class="navlink {{ 'active' if active_page == 'chat' else '' }}" href="/chat">Chat Tutor</a>
+    </nav>
+  </header>
+
+  <main class="grid">
+    <section class="card">
+      <h2>Today ({{ today.date }}) — Week {{ today.week }}</h2>
+      <p class="muted" style="margin-bottom:10px;">{{ today.title }}</p>
+      <ul class="plan">
+        <li><strong>DSA:</strong> {{ today.dsa }}</li>
+        <li><strong>Build:</strong> {{ today.build }}</li>
+        <li><strong>Review:</strong> {{ today.review }}</li>
+      </ul>
+      <div class="stats">
+        <span class="pill">Weeks: 8</span>
+        <span class="pill">Progress lines: {{ summary.lines }}</span>
+        <span class="pill">Done: {{ summary.completed }}</span>
+        <span class="pill">Pending: {{ summary.pending }}</span>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Start Here (Day 1)</h2>
+      <ol class="plan">
+        <li>Open <a href="/week/1">Week 1</a> and read the goal + gate.</li>
+        <li>Do DSA: implement <code>dsa/week1_two_sum.py</code> yourself.</li>
+        <li>Build: <code>projects/week1_cli_notes/notes.py</code> MVP.</li>
+        <li>Update <code>PROGRESS.md</code> with evidence.</li>
+      </ol>
+      <p class="muted small">Tutor rule: try first, then ask for hints/review.</p>
+    </section>
+
+    <section class="card full">
+      <h2>8-Week Curriculum (All Tracks)</h2>
+      <div class="weeks">
+        {% for w in curriculum.weeks %}
+        <a class="week-card" href="/week/{{ w.id }}">
+          <div class="week-top">
+            <span class="week-num">Week {{ w.id }}</span>
+            <span class="week-milestone">{{ w.milestone }}</span>
+          </div>
+          <div class="week-title">{{ w.title }}</div>
+          <div class="week-meta">
+            <span class="tag">DSA: {{ w.dsa.target }}</span>
+            <span class="tag">Build: {{ w.build.name }}</span>
+          </div>
+        </a>
+        {% endfor %}
+      </div>
+    </section>
+
+    <section class="card full">
+      <h2>Core Free Resources</h2>
+      <div class="resources">
+        {% for r in curriculum.global_resources %}
+          <a class="resource" href="{{ r.url }}" target="_blank" rel="noopener">{{ r.label }}</a>
+        {% endfor %}
+      </div>
+    </section>
+  </main>
+</body>
+</html>

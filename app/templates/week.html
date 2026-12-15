@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>AI Tutor - Week {{ week.id }}</title>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <h1>AI Tutor</h1>
+      <p class="muted">Week {{ week.id }}: {{ week.title }}</p>
+    </div>
+    <nav>
+      <a class="navlink {{ 'active' if active_page == 'dashboard' else '' }}" href="/">Dashboard</a>
+      <a class="navlink {{ 'active' if active_page == 'roadmap' else '' }}" href="/roadmap">Roadmap/Progress</a>
+      <a class="navlink {{ 'active' if active_page == 'chat' else '' }}" href="/chat">Chat Tutor</a>
+    </nav>
+  </header>
+
+  <main class="grid">
+    <section class="card full">
+      <div class="week-header">
+        <div>
+          <div class="week-num">Week {{ week.id }} / 8</div>
+          <h2 style="margin:4px 0 6px;">{{ week.title }}</h2>
+          <p class="muted">{{ week.goal }}</p>
+        </div>
+        <div class="milestone-box">
+          <div class="muted small">Milestone</div>
+          <div class="milestone-name">{{ week.milestone }}</div>
+        </div>
+      </div>
+      <div class="week-nav">
+        {% for w in curriculum.weeks %}
+          <a class="week-pill {{ 'active' if w.id == week.id else '' }}" href="/week/{{ w.id }}">W{{ w.id }}</a>
+        {% endfor %}
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>DSA (Daily)</h2>
+      <p><strong>Target:</strong> {{ week.dsa.target }}</p>
+      <p><strong>Topics:</strong></p>
+      <ul class="plan">{% for t in week.dsa.topics %}<li>{{ t }}</li>{% endfor %}</ul>
+      <p><strong>Practice problems:</strong></p>
+      <ul class="plan">{% for p in week.dsa.problems %}<li>{{ p }}</li>{% endfor %}</ul>
+    </section>
+
+    <section class="card">
+      <h2>Build (Portfolio)</h2>
+      <p><strong>Project:</strong> {{ week.build.name }}</p>
+      <p class="muted small"><code>{{ week.build.path }}</code></p>
+      <ul class="plan">{% for t in week.build.tasks %}<li>{{ t }}</li>{% endfor %}</ul>
+    </section>
+
+    <section class="card">
+      <h2>AI / Agentic / FDE Focus</h2>
+      <p><strong>AI Engineering</strong></p>
+      <ul class="plan">{% for x in week.ai_engineering %}<li>{{ x }}</li>{% endfor %}</ul>
+      <p><strong>Agentic AI</strong></p>
+      <ul class="plan">{% for x in week.agentic_ai %}<li>{{ x }}</li>{% endfor %}</ul>
+      <p><strong>FDE</strong></p>
+      <ul class="plan">{% for x in week.fde %}<li>{{ x }}</li>{% endfor %}</ul>
+    </section>
+
+    <section class="card">
+      <h2>Done Gate</h2>
+      <ul class="plan">{% for g in week.gate %}<li>{{ g }}</li>{% endfor %}</ul>
+      <p class="muted small">When done: update <code>PROGRESS.md</code> with evidence and weak spots.</p>
+    </section>
+
+    <section class="card full">
+      <h2>Free Resources (Week {{ week.id }})</h2>
+      <div class="resources">
+        {% for r in week.resources %}
+          <a class="resource" href="{{ r.url }}" target="_blank" rel="noopener">{{ r.label }}</a>
+        {% endfor %}
+      </div>
+    </section>
+  </main>
+</body>
+</html>
