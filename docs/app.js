@@ -89,7 +89,7 @@ const chatSlice = createSlice({
   initialState: {
     messages: [{ role: 'assistant', text: "I'm your AI tutor. Tell me what you're stuck on (DSA, Python, RAG, agents, FDE). I'll guide you with questions first — no full solutions unless you ask." }],
     model: localStorage.getItem('ai-tutor-model') || 'gemini-2.0-flash',
-    apiBase: localStorage.getItem('ai-tutor-api-base') || '',
+    apiBase: localStorage.getItem('ai-tutor-api-base') || 'https://ai-tutor-s8gs.onrender.com',
     sending: false,
   },
   reducers: {
