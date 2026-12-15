@@ -55,9 +55,10 @@ const dataSlice = createSlice({
 })
 
 // --- Chat slice (Redux) ---
-export const sendChat = createAsyncThunk('chat/send', async ({ message, model }, { rejectWithValue }) => {
+export const sendChat = createAsyncThunk('chat/send', async ({ message, model, apiBase }, { rejectWithValue }) => {
   try {
-    const res = await fetch('/api/chat', {
+    const base = (apiBase || '').replace(/\/$/, '')
+    const res = await fetch(base + '/api/chat', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ message, model }),
     })
@@ -71,11 +72,13 @@ const chatSlice = createSlice({
   initialState: {
     messages: [{ role: 'assistant', text: "I'm your AI tutor. Tell me what you're stuck on (DSA, Python, RAG, agents, FDE). I'll guide you with questions first — no full solutions unless you ask." }],
     model: localStorage.getItem('ai-tutor-model') || 'gemini-2.0-flash',
+    apiBase: localStorage.getItem('ai-tutor-api-base') || '',
     sending: false,
   },
   reducers: {
     addUserMessage(s, a) { s.messages.push({ role: 'user', text: a.payload }) },
     setModel(s, a) { s.model = a.payload; localStorage.setItem('ai-tutor-model', a.payload) },
+    setApiBase(s, a) { s.apiBase = a.payload; localStorage.setItem('ai-tutor-api-base', a.payload) },
     clearChat(s) { s.messages = [s.messages[0]] },
   },
   extraReducers: (b) => {
@@ -84,7 +87,7 @@ const chatSlice = createSlice({
     b.addCase(sendChat.rejected, (s, a) => { s.sending = false; const e = a.payload || {}; s.messages.push({ role: 'assistant', text: `Error: ${e.error || 'Request failed'}${e.hint ? '\n' + e.hint : ''}` }) })
   },
 })
-const { addUserMessage, setModel, clearChat } = chatSlice.actions
+const { addUserMessage, setModel, setApiBase, clearChat } = chatSlice.actions
 
 const store = configureStore({ reducer: { theme: themeSlice.reducer, app: appSlice.reducer, data: dataSlice.reducer, chat: chatSlice.reducer } })
 
@@ -244,7 +247,7 @@ function ResourcesPage() {
 
 function ChatPage() {
   const dispatch = useDispatch()
-  const { messages, sending, model } = useSelector((s) => s.chat)
+  const { messages, sending, model, apiBase } = useSelector((s) => s.chat)
   const [text, setText] = useState('')
   const endRef = useRef(null)
   useEffect(() => { endRef.current?.scrollIntoView({ behavior: 'smooth' }) }, [messages, sending])
@@ -254,7 +257,7 @@ function ChatPage() {
     if (!msg || sending) return
     dispatch(addUserMessage(msg))
     setText('')
-    dispatch(sendChat({ message: msg, model }))
+    dispatch(sendChat({ message: msg, model, apiBase }))
   }
   return h('div', { className: 'stack' },
     h('section', { className: 'card chat-shell' },
@@ -267,6 +270,9 @@ function ChatPage() {
         h('div', { className: 'chat-controls' },
           h('label', { className: 'field' }, h('span', null, 'Model'),
             h('input', { value: model, onChange: (e) => dispatch(setModel(e.target.value)), placeholder: 'gemini-2.0-flash' })
+          ),
+          h('label', { className: 'field' }, h('span', null, 'Backend URL (Render)'),
+            h('input', { value: apiBase, onChange: (e) => dispatch(setApiBase(e.target.value)), placeholder: 'https://your-app.onrender.com' })
           ),
           h('button', { className: 'btn secondary', type: 'button', onClick: () => dispatch(clearChat()) }, 'Clear')
         )
