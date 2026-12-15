@@ -23,10 +23,28 @@ const themeSlice = createSlice({
 })
 const { toggleTheme } = themeSlice.actions
 
+// --- Settings / progress slice (Redux) ---
+const loadJSON = (k, fallback) => { try { const v = JSON.parse(localStorage.getItem(k)); return v ?? fallback } catch { return fallback } }
+const settingsSlice = createSlice({
+  name: 'settings',
+  initialState: {
+    apiBase: localStorage.getItem('ai-tutor-api-base') || (location.hostname.endsWith('github.io') ? 'https://ai-tutor-s8gs.onrender.com' : ''),
+    currentWeek: Number(localStorage.getItem('ai-tutor-current-week') || 1),
+    currentDay: Number(localStorage.getItem('ai-tutor-current-day') || 1),
+    completed: loadJSON('ai-tutor-completed', {}), // key: "week-day"
+  },
+  reducers: {
+    setApiBase(s,a){ s.apiBase = a.payload; localStorage.setItem('ai-tutor-api-base', a.payload) },
+    setCurrent(s,a){ if(a.payload.week) { s.currentWeek=a.payload.week; localStorage.setItem('ai-tutor-current-week', String(a.payload.week)); } if(a.payload.day){ s.currentDay=a.payload.day; localStorage.setItem('ai-tutor-current-day', String(a.payload.day)); } },
+    toggleDayComplete(s,a){ const k=a.payload; s.completed[k]=!s.completed[k]; localStorage.setItem('ai-tutor-completed', JSON.stringify(s.completed)); }
+  }
+})
+const { setApiBase, setCurrent, toggleDayComplete } = settingsSlice.actions
+
 // --- App slice (Redux) ---
 const appSlice = createSlice({
   name: 'app',
-  initialState: { page: 'dashboard', weekId: 1 },
+  initialState: { page: 'dashboard', weekId: Number(localStorage.getItem('ai-tutor-current-week') || 1) },
   reducers: {
     navigate(state, action) {
       state.page = action.payload.page
@@ -89,7 +107,7 @@ const chatSlice = createSlice({
   initialState: {
     messages: [{ role: 'assistant', text: "Hi! I'm your AI assistant. Ask me anything — coding, DSA, AI/agents, career, or any other topic." }],
     model: 'gemini-3.5-flash-lite',
-    apiBase: localStorage.getItem('ai-tutor-api-base') || 'https://ai-tutor-s8gs.onrender.com',
+    apiBase: localStorage.getItem('ai-tutor-api-base') || (location.hostname.endsWith('github.io') ? 'https://ai-tutor-s8gs.onrender.com' : ''),
     sending: false,
   },
   reducers: {
@@ -106,7 +124,7 @@ const chatSlice = createSlice({
 })
 const { addUserMessage, setModel, setApiBase, clearChat } = chatSlice.actions
 
-const store = configureStore({ reducer: { theme: themeSlice.reducer, app: appSlice.reducer, data: dataSlice.reducer, chat: chatSlice.reducer } })
+const store = configureStore({ reducer: { theme: themeSlice.reducer, settings: settingsSlice.reducer, app: appSlice.reducer, data: dataSlice.reducer, chat: chatSlice.reducer } })
 
 // --- Components ---
 function useApp() { return useSelector((s) => s) }
@@ -127,6 +145,7 @@ function Layout({ children }) {
         h('button', { className: 'nav-item' + (is('week') ? ' active' : ''), onClick: () => dispatch(setWeek(app.weekId || 1)) }, '8-Week Plan'),
         h('button', { className: 'nav-item' + (is('resources') ? ' active' : ''), onClick: nav('resources') }, 'Resources'),
         h('button', { className: 'nav-item' + (is('chat') ? ' active' : ''), onClick: nav('chat') }, 'Chat Tutor'),
+        h('button', { className: 'nav-item' + (is('settings') ? ' active' : ''), onClick: nav('settings') }, 'Settings'),
       ),
       h('div', { className: 'sidebar-foot' },
         h('div', { className: 'mini-stat' }, h('span', null, 'Done'), h('strong', null, String(data.summary?.completed ?? 0))),
@@ -145,44 +164,57 @@ function Layout({ children }) {
     h('nav', { className: 'mobile-nav' },
       h('button', { className: 'mnav' + (is('dashboard') ? ' active' : ''), onClick: nav('dashboard') }, 'Home'),
       h('button', { className: 'mnav' + (is('week') ? ' active' : ''), onClick: () => dispatch(setWeek(app.weekId || 1)) }, 'Plan'),
-      h('button', { className: 'mnav' + (is('resources') ? ' active' : ''), onClick: nav('resources') }, 'Resources'),
       h('button', { className: 'mnav' + (is('chat') ? ' active' : ''), onClick: nav('chat') }, 'Chat'),
+      h('button', { className: 'mnav' + (is('settings') ? ' active' : ''), onClick: nav('settings') }, 'Settings'),
     )
   )
 }
 
 function Dashboard() {
   const dispatch = useDispatch()
-  const { curriculum, today, summary, status, error } = useSelector((s) => s.data)
+  const { curriculum, summary, status, error } = useSelector((s) => s.data)
+  const { currentWeek, currentDay, completed } = useSelector((s) => s.settings)
   if (status === 'loading' || status === 'idle') return h('div', { className: 'card' }, 'Loading curriculum...')
   if (status === 'error') return h('div', { className: 'card', style: { color: 'var(--danger)' } }, 'Failed to load: ' + error)
   if (!curriculum) return null
+  const week = curriculum.weeks.find(w=>w.id===currentWeek) || curriculum.weeks[0]
+  const day = (week.days||[]).find(d=>d.day===currentDay) || (week.days||[])[0]
+  const totalDays = curriculum.weeks.reduce((a,w)=>a+(w.days?.length||0),0)
+  const doneDays = Object.values(completed).filter(Boolean).length
   return h('div', { className: 'stack' },
     h('section', { className: 'hero card' },
       h('div', null,
-        h('div', { className: 'eyebrow' }, `Today • Week ${today.week}`),
-        h('h2', null, today.title),
-        h('p', { className: 'muted' }, 'Follow the plan: 1 DSA + 1 build block every day. Use Chat for help on anything.'),
+        h('div', { className: 'eyebrow' }, `Today • Week ${week.id} • Day ${day?.day || 1}`),
+        h('h2', null, day?.title || week.title),
+        h('p', { className: 'muted' }, 'Follow the daily plan. Use Chat for help on any topic.'),
         h('div', { className: 'today-list' },
-          [['DSA', today.dsa], ['Build', today.build], ['Review', today.review]].map(([label, text]) =>
-            h('div', { className: 'today-item', key: label }, h('span', { className: 'label' }, label), h('p', null, text))
+          [['DSA', day?.dsa], ['Build', day?.build], ['English', day?.english], ['Review', day?.review]].map(([label, text]) =>
+            h('div', { className: 'today-item', key: label }, h('span', { className: 'label' }, label), h('p', null, text || '-'))
           )
+        ),
+        h('div', { style:{display:'flex', gap:'8px', marginTop:'14px', flexWrap:'wrap'} },
+          h('button', { className:'btn primary', onClick:()=>{ dispatch(setWeek(week.id)); dispatch(setCurrent({week:week.id, day:day?.day||1})); } }, 'Open Today Plan'),
+          h('button', { className:'btn secondary', onClick:()=>dispatch(navigate({page:'chat'})) }, 'Ask AI Tutor')
         )
       ),
       h('div', { className: 'hero-side' },
         h('div', { className: 'stat-grid' },
-          [['8', 'Weeks'], ['4', 'Tracks'], [String(summary.completed), 'Done'], [String(summary.pending), 'Pending']].map(([n, l]) =>
+          [[String(totalDays), 'Day Plans'], [String(doneDays), 'Days Done'], [String(curriculum.weeks.length), 'Weeks'], [String(curriculum.global_resources.length + (curriculum.english_resources||[]).length), 'Resources']].map(([n, l]) =>
             h('div', { className: 'stat', key: l }, h('div', { className: 'stat-num' }, n), h('div', { className: 'stat-label' }, l))
           )
         ),
-        h('button', { className: 'btn primary full', onClick: () => dispatch(setWeek(1)) }, 'Start Week 1')
+        h('div', { className:'card', style:{padding:'14px', boxShadow:'none'} },
+          h('div', { className:'small muted', style:{marginBottom:'8px'} }, 'Current focus'),
+          h('div', { style:{fontWeight:700, marginBottom:'6px'} }, `Week ${week.id}: ${week.title}`),
+          h('div', { className:'small muted' }, `Day ${day?.day||1}: ${day?.title||''}`)
+        )
       )
     ),
     h('section', null,
-      h('div', { className: 'section-head' }, h('h3', null, '8-Week Roadmap'), h('p', { className: 'muted' }, 'Every week ships a portfolio artifact.')),
+      h('div', { className: 'section-head' }, h('h3', null, '8-Week Roadmap (Day-by-Day)'), h('p', { className: 'muted' }, 'Each week has daily DSA, build, and English/communication tasks.')),
       h('div', { className: 'week-grid' },
         curriculum.weeks.map((w) => h('button', { key: w.id, className: 'week-card', onClick: () => dispatch(setWeek(w.id)) },
-          h('div', { className: 'week-card-top' }, h('span', { className: 'pill' }, `Week ${w.id}`), h('span', { className: 'muted small' }, w.dsa.target)),
+          h('div', { className: 'week-card-top' }, h('span', { className: 'pill' }, `Week ${w.id}`), h('span', { className: 'muted small' }, `${(w.days||[]).length} days`)),
           h('h4', null, w.title),
           h('p', { className: 'muted small' }, w.goal),
           h('div', { className: 'week-card-foot' }, h('span', { className: 'tag' }, w.milestone), h('span', { className: 'arrow' }, '→'))
@@ -196,9 +228,16 @@ function WeekView() {
   const dispatch = useDispatch()
   const { curriculum, status } = useSelector((s) => s.data)
   const weekId = useSelector((s) => s.app.weekId)
+  const { currentDay, completed } = useSelector((s) => s.settings)
   const week = useMemo(() => curriculum?.weeks.find((w) => w.id === weekId) || curriculum?.weeks[0], [curriculum, weekId])
+  const [dayId, setDayId] = useState(currentDay || 1)
+  useEffect(() => { setDayId(1) }, [weekId])
   if (status !== 'ready' || !week) return h('div', { className: 'card' }, 'Loading...')
-  const list = (items) => h('ul', { className: 'list' }, items.map((it, i) => h('li', { key: i }, it)))
+  const list = (items=[]) => h('ul', { className: 'list' }, items.map((it, i) => h('li', { key: i }, it)))
+  const day = (week.days||[]).find(d=>d.day===dayId) || (week.days||[])[0]
+  const doneKey = `${week.id}-${day?.day}`
+  const isDone = !!completed[doneKey]
+  const completedCount = (week.days||[]).filter(d=>completed[`${week.id}-${d.day}`]).length
   return h('div', { className: 'stack' },
     h('div', { className: 'week-pills' }, curriculum.weeks.map((w) =>
       h('button', { key: w.id, className: 'week-pill' + (w.id === week.id ? ' active' : ''), onClick: () => dispatch(setWeek(w.id)) }, `W${w.id}`)
@@ -207,11 +246,32 @@ function WeekView() {
       h('div', { className: 'eyebrow' }, `Week ${week.id} / 8`),
       h('h2', null, week.title),
       h('p', { className: 'muted' }, week.goal),
-      h('div', { className: 'milestone-banner' }, h('span', { className: 'label' }, 'Milestone'), h('strong', null, week.milestone))
+      h('div', { className: 'milestone-banner' }, h('span', { className: 'label' }, 'Milestone'), h('strong', null, week.milestone), h('span', { className:'muted small', style:{marginLeft:'auto'} }, `${completedCount}/${(week.days||[]).length} days done`))
+    ),
+    h('section', { className: 'card' },
+      h('div', { className:'section-head', style:{marginBottom:'10px'} }, h('h3', null, 'Day-by-Day Plan'), h('p', { className:'muted small' }, 'Select a day and complete tasks. Progress is saved on this device.')),
+      h('div', { style:{display:'flex', gap:'8px', flexWrap:'wrap', marginBottom:'14px'} },
+        (week.days||[]).map(d => {
+          const dk = `${week.id}-${d.day}`
+          const done = !!completed[dk]
+          return h('button', { key:d.day, className:'week-pill' + (d.day===day?.day?' active':''), onClick:()=>setDayId(d.day), title:d.title }, `${done ? '✓ ' : ''}Day ${d.day}`)
+        })
+      ),
+      day && h('div', { className:'card', style:{boxShadow:'none', background:'var(--bg2)'} },
+        h('div', { style:{display:'flex', justifyContent:'space-between', gap:'10px', alignItems:'flex-start', flexWrap:'wrap'} },
+          h('div', null, h('div', { className:'eyebrow' }, `Day ${day.day} • ${day.est_hours || 10} hrs`), h('h3', { style:{marginBottom:'4px'} }, day.title)),
+          h('button', { className:'btn ' + (isDone ? 'secondary' : 'primary'), onClick:()=>{ dispatch(toggleDayComplete(doneKey)); dispatch(setCurrent({week:week.id, day:day.day})) } }, isDone ? 'Completed ✓' : 'Mark day complete')
+        ),
+        h('div', { className:'today-list', style:{marginTop:'10px'} },
+          [['DSA', day.dsa], ['Build', day.build], ['English', day.english], ['Review', day.review]].map(([label,text]) =>
+            h('div', { className:'today-item', key:label }, h('span', { className:'label' }, label), h('p', null, text))
+          )
+        )
+      )
     ),
     h('div', { className: 'two-col' },
       h('section', { className: 'card' },
-        h('h3', null, 'DSA (daily)'), h('p', { className: 'muted small' }, 'Target: ' + week.dsa.target),
+        h('h3', null, 'DSA Focus'), h('p', { className: 'muted small' }, 'Target: ' + week.dsa.target),
         h('h4', { className: 'sub' }, 'Topics'), list(week.dsa.topics),
         h('h4', { className: 'sub' }, 'Practice'), list(week.dsa.problems)
       ),
@@ -225,11 +285,12 @@ function WeekView() {
         h('h3', null, 'Track focus'),
         h('h4', { className: 'sub' }, 'AI Engineering'), list(week.ai_engineering),
         h('h4', { className: 'sub' }, 'Agentic AI'), list(week.agentic_ai),
-        h('h4', { className: 'sub' }, 'FDE'), list(week.fde)
+        h('h4', { className: 'sub' }, 'FDE'), list(week.fde),
+        h('h4', { className: 'sub' }, 'English & Communication'), list(week.english_communication || [])
       ),
       h('section', { className: 'card' },
         h('h3', null, 'Done gate'), list(week.gate),
-        h('div', { className: 'callout' }, 'When done: log evidence + weak spots in ', h('code', null, 'PROGRESS.md'), '.')
+        h('div', { className: 'callout' }, 'When done: log evidence + weak spots in ', h('code', null, 'PROGRESS.md'), '. Use Chat for mock interview practice and explanations.')
       )
     ),
     h('section', { className: 'card' },
@@ -251,6 +312,11 @@ function ResourcesPage() {
       h('div', { className: 'resource-grid' }, curriculum.global_resources.map((r, i) => h('a', { key: i, className: 'resource', href: r.url, target: '_blank', rel: 'noreferrer noopener' }, r.label)))
     ),
     h('section', { className: 'card' },
+      h('h3', null, 'English Communication & Interview'),
+      h('p', { className:'muted small', style:{marginBottom:'10px'} }, 'Daily practice: speaking, listening, vocabulary, interview stories, and mock interviews.'),
+      h('div', { className: 'resource-grid' }, (curriculum.english_resources||[]).map((r, i) => h('a', { key: i, className: 'resource', href: r.url, target: '_blank', rel: 'noreferrer noopener' }, r.label)))
+    ),
+    h('section', { className: 'card' },
       h('h3', null, 'By week'),
       h('div', { className: 'stack' }, curriculum.weeks.map((w) =>
         h('div', { key: w.id, className: 'week-resource-block' },
@@ -265,6 +331,8 @@ function ResourcesPage() {
 function ChatPage() {
   const dispatch = useDispatch()
   const { messages, sending, model, apiBase } = useSelector((s) => s.chat)
+  const settingsApiBase = useSelector((s) => s.settings.apiBase)
+  const effectiveApiBase = apiBase || settingsApiBase
   const [text, setText] = useState('')
   const endRef = useRef(null)
   useEffect(() => { endRef.current?.scrollIntoView({ behavior: 'smooth' }) }, [messages, sending])
@@ -274,7 +342,7 @@ function ChatPage() {
     if (!msg || sending) return
     dispatch(addUserMessage(msg))
     setText('')
-    dispatch(sendChat({ message: msg, model, apiBase }))
+    dispatch(sendChat({ message: msg, model, apiBase: effectiveApiBase }))
   }
   return h('div', { className: 'stack' },
     h('section', { className: 'card chat-shell' },
@@ -302,6 +370,61 @@ function ChatPage() {
   )
 }
 
+
+function SettingsPage() {
+  const dispatch = useDispatch()
+  const apiBase = useSelector((s) => s.settings.apiBase)
+  const { completed, currentWeek, currentDay } = useSelector((s) => s.settings)
+  const [status, setStatus] = useState('')
+  const [testing, setTesting] = useState(false)
+  const totalDone = Object.values(completed).filter(Boolean).length
+  const test = async () => {
+    setTesting(true); setStatus('Testing...')
+    try {
+      const base = (apiBase || '').replace(/\/$/, '')
+      const r = await fetch(base + '/api/status')
+      const d = await r.json()
+      if (!r.ok) throw new Error(d.error || 'Failed')
+      setStatus(`Connected ✅ gemini_configured=${d.gemini_configured} model=${d.model}`)
+    } catch (e) { setStatus('Connection failed: ' + e.message) }
+    finally { setTesting(false) }
+  }
+  return h('div', { className:'stack' },
+    h('section', { className:'card' },
+      h('div', { className:'eyebrow' }, 'Setup'),
+      h('h2', null, 'Settings & Backend Connection'),
+      h('p', { className:'muted' }, 'Connect the frontend to your backend for chat. The roadmap works without backend.')
+    ),
+    h('section', { className:'card' },
+      h('h3', null, 'Backend connection'),
+      h('p', { className:'muted small', style:{marginBottom:'10px'} }, 'GitHub Pages is frontend-only. For chat, use your Render backend URL. Local app can leave this empty (same server).'),
+      h('label', { className:'field', style:{maxWidth:'560px'} },
+        h('span', null, 'Backend URL'),
+        h('input', { value: apiBase, onChange:(e)=>dispatch(setApiBase(e.target.value)), placeholder:'https://ai-tutor-s8gs.onrender.com' })
+      ),
+      h('div', { style:{display:'flex', gap:'8px', marginTop:'12px', flexWrap:'wrap'} },
+        h('button', { className:'btn primary', onClick:test, disabled:testing }, testing ? 'Testing...' : 'Test connection'),
+        h('button', { className:'btn secondary', onClick:()=>{ localStorage.removeItem('ai-tutor-completed'); location.reload() } }, 'Reset progress')
+      ),
+      status ? h('div', { className:'callout', style:{marginTop:'12px'} }, status) : null
+    ),
+    h('section', { className:'card' },
+      h('h3', null, 'How to connect (Render)'),
+      h('ol', { className:'list' },
+        h('li', null, 'Open Render dashboard → your AI-Tutor service → Environment.'),
+        h('li', null, 'Add ', h('code', null, 'GEMINI_API_KEY'), ' = your Gemini key. (Optional ', h('code', null, 'GEMINI_MODEL'), '=gemini-3.5-flash-lite)'),
+        h('li', null, 'Save and deploy latest commit.'),
+        h('li', null, 'Copy backend URL (example: https://ai-tutor-s8gs.onrender.com) and paste above.'),
+        h('li', null, 'Click Test connection. You should see gemini_configured=true.'),
+      ),
+      h('div', { className:'callout' }, 'Mobile: open this app URL, set backend URL once, then Add to Home Screen.')
+    ),
+    h('section', { className:'card' },
+      h('h3', null, 'Progress'),
+      h('p', { className:'muted' }, `Current: Week ${currentWeek}, Day ${currentDay}. Completed days: ${totalDone}. Progress is saved in this browser.`)
+    )
+  )
+}
 function App() {
   const dispatch = useDispatch()
   const mode = useSelector((s) => s.theme.mode)
@@ -313,6 +436,7 @@ function App() {
   if (page === 'week') pageEl = h(WeekView)
   if (page === 'resources') pageEl = h(ResourcesPage)
   if (page === 'chat') pageEl = h(ChatPage)
+  if (page === 'settings') pageEl = h(SettingsPage)
   return h(Layout, null, pageEl)
 }
 
